@@ -34,6 +34,22 @@ motion against it and against SeedlessDS (DraStic core), which is "perfect" for 
 The lag/pacing readout, `profileable` manifest flag and other debug code were removed on 2026-11-30. To trace
 the app's own ATrace markers again, temporarily add `<profileable android:shell="true"/>` to the manifest.
 
+## Updating to a new upstream WatermelonDS version
+The fork is kept as **one squashed commit** on top of upstream (currently on 0.8.0 `1912886c`). Keep it that way:
+amend that commit instead of adding new ones, so each update replays a single commit.
+```
+git remote add upstream https://github.com/SapphireRhodonite/WatermelonDS.git   # first time only
+git fetch upstream
+git rebase upstream/<new-version-branch-or-tag>      # resolve conflicts, then: git rebase --continue
+gradlew :app:assembleGitHubProdRelease -PsmoothAbis=arm64-v8a, adb install -r, test on the Duo
+git push --force-with-lease origin smooth-pacing
+```
+Conflicts most likely in `VulkanSurfacePresenter.cpp`, `FrameQueue.cpp`, `MelonDSAndroidJNI.cpp`,
+`VulkanFrameRenderCoordinator.kt`, `app/build.gradle.kts` (package id, smoothAbis) and `strings.xml`.
+Then update the base commit above and regenerate `D:\dev\watermelonDSsmooth\watermelonds-smooth.patch`
+(`git diff --binary <upstream-base> HEAD -- . ':!CLAUDE.md'`). Pre-squash history: local branch
+`backup/smooth-pacing-before-squash` (this PC only).
+
 ## Removed (don't re-add without new evidence)
 Display-synced timer locking, 120 Hz every-2nd-vsync decimation, timestamped cadence presentation
 (desiredPresentTime), screen-driven pacing, frame-to-compositor alignment controller, extra FIFO swapchain image,
