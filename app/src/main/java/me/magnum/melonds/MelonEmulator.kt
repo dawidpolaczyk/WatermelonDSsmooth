@@ -316,6 +316,12 @@ object MelonEmulator {
 
     external fun setFrameLimitSpeedMultiplier(multiplier: Float)
 
+    /** DraStic-style presentation: plain 60 fps timer, every frame shown once, in order, with VSync (FIFO). */
+    external fun setDrasticPresentation(enabled: Boolean)
+
+    /** On two-screen layouts, the panel showing only the DS touch screen stays on a low-latency present mode. */
+    external fun setTouchScreenLowLatency(enabled: Boolean)
+
     external fun setFrameskipMode(mode: Int, manualValue: Int)
 
     external fun setVulkanDrsEnabled(enabled: Boolean)

@@ -139,6 +139,14 @@ struct Frame {
     u64 publicationGeneration{};
 };
 
+namespace MelonDSAndroid
+{
+// DraStic-style presentation: the emulator runs on its plain 60 fps timer and every finished frame is shown
+// exactly once, in order, through a FIFO swapchain. Nothing is dropped, replaced or repeated.
+extern std::atomic_bool drasticPresentation;
+bool isFastForwardActive();
+}
+
 class FrameQueue
 {
 public:

@@ -20,10 +20,22 @@ namespace MelonDSAndroid
 {
 bool isFastForwardActive();
 bool areRendererDebugToolsEnabled();
+// Presentation options (MelonDSAndroidJNI.cpp / FrameQueue.cpp)
+bool isTouchScreenLowLatencyEnabled();
+extern std::atomic_bool drasticPresentation;
 bool areRendererDebugBgObjLogsEnabled();
 
 namespace
 {
+
+// A surface that shows only the DS bottom (touch) screen, e.g. the second panel of a dual-screen handheld.
+template <typename Config>
+bool isTouchScreenOnlyLayout(const Config& config)
+{
+    return config.bottomScreen.enabled && !config.topScreen.enabled
+        && !config.hybridTopScreen.enabled && !config.hybridBottomScreen.enabled;
+}
+
 constexpr u32 kMaxSurfaceVertexCount = 240;
 constexpr VkDeviceSize kVertexBufferSize = static_cast<VkDeviceSize>(kMaxSurfaceVertexCount * 5u * sizeof(float));
 constexpr u32 kDescriptorSetCapacity = 64;
@@ -1164,6 +1176,8 @@ bool VulkanSurfacePresenter::configureSurface(int surfaceId, const VulkanSurface
 
     surfaceState.config = config;
     surfaceState.configured = true;
+    if (surfaceState.swapchain != VK_NULL_HANDLE && surfaceState.swapchainBuiltFifo != wantsFifoSwapchain(surfaceState))
+        surfaceState.swapchainDirty = true;
     surfaceState.vertexBufferDirty = true;
     surfaceState.backgroundDescriptorDirty = true;
     surfaceState.bottomComp2OneShotCarryValid = false;
@@ -1220,6 +1234,12 @@ VulkanPresentationResult VulkanSurfacePresenter::presentFrame(
 {
     if (!initialized)
         return VulkanPresentationResult::Stopped;
+    // The DraStic-style option can be switched after swapchains exist: rebuild them in the right mode.
+    for (auto& [surfaceId, state] : surfaces)
+    {
+        if (state.swapchain != VK_NULL_HANDLE && state.swapchainBuiltFifo != wantsFifoSwapchain(state))
+            state.swapchainDirty = true;
+    }
 
     if (frame != nullptr && frame->presentConsumptionToken.active())
     {
@@ -2852,6 +2872,19 @@ bool VulkanSurfacePresenter::ensureSwapchain(SurfaceState& surfaceState)
         }
     }
 
+    // DraStic-style: frames queue up in order (FIFO) instead of replacing each other. The touch-screen-only
+    // panel keeps the low-latency modes when that option is on.
+    surfaceState.swapchainBuiltFifo = wantsFifoSwapchain(surfaceState);
+    if (surfaceState.swapchainBuiltFifo)
+    {
+        auto fifo = std::find(rankedPresentModes.begin(), rankedPresentModes.end(), VK_PRESENT_MODE_FIFO_KHR);
+        if (fifo != rankedPresentModes.end() && fifo != rankedPresentModes.begin())
+        {
+            rankedPresentModes.erase(fifo);
+            rankedPresentModes.insert(rankedPresentModes.begin(), VK_PRESENT_MODE_FIFO_KHR);
+        }
+    }
+
     u32 imageCount = capabilities.minImageCount + 1;
     if (capabilities.maxImageCount > 0)
         imageCount = std::min(imageCount, capabilities.maxImageCount);
@@ -3226,6 +3259,14 @@ bool VulkanSurfacePresenter::ensureSwapchain(SurfaceState& surfaceState)
         surfaceState.vertexBufferDirty = true;
     logSlowSegment("postCreate", postCreateStartNs);
     return true;
+}
+
+bool VulkanSurfacePresenter::wantsFifoSwapchain(const SurfaceState& surfaceState) const
+{
+    if (!MelonDSAndroid::drasticPresentation.load(std::memory_order_acquire))
+        return false;
+    return !(surfaceState.configured && MelonDSAndroid::isTouchScreenLowLatencyEnabled()
+        && isTouchScreenOnlyLayout(surfaceState.config));
 }
 
 void VulkanSurfacePresenter::destroySwapchain(SurfaceState& surfaceState)

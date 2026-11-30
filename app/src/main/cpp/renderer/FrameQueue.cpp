@@ -8,6 +8,7 @@
 namespace MelonDSAndroid
 {
 bool areRendererDebugToolsEnabled();
+std::atomic_bool drasticPresentation{false};
 }
 
 FrameQueue::FrameQueue(bool lowLatencyEnabled) : lowLatencyEnabled(lowLatencyEnabled)
@@ -20,6 +21,21 @@ FrameQueue::FrameQueue(bool lowLatencyEnabled) : lowLatencyEnabled(lowLatencyEna
 
 FrameQueuePolicy FrameQueue::sanitizePolicy(FrameQueuePolicy policy)
 {
+    if (MelonDSAndroid::drasticPresentation.load(std::memory_order_acquire)
+        && !MelonDSAndroid::isFastForwardActive())
+    {
+        // Every frame once, oldest first. A small backlog absorbs timing jitter like DraStic's swap queue;
+        // when it is full the emulator waits a moment instead of a frame being thrown away.
+        policy.MaxBacklogDepth = 2;
+        policy.BlockEnqueueWhenBacklogged = true;
+        policy.AllowStealPending = false;
+        policy.AllowDropForDeadline = false;
+        policy.PreferOldestFrame = true;
+        policy.PreserveBacklogOnPresent = true;
+        policy.ExpandPreservedBacklogToQueueCapacity = false;
+        policy.TreatBacklogTrimAsFastForwardSkip = false;
+        policy.AllowPreviousFrameReuse = false;
+    }
     policy.MaxBacklogDepth = std::max<u64>(1u, std::min<u64>(policy.MaxBacklogDepth, FRAME_QUEUE_SIZE - 1));
     return policy;
 }
@@ -522,16 +538,38 @@ bool FrameQueue::pushRenderedFrame(Frame* frame, const FrameQueuePolicy& request
                 || publicationGeneration != frameGeneration
                 || pendingDepth < policy.MaxBacklogDepth;
         };
-        while (hostService && !freeFrameReadyCondition.wait_for(
-            lock, std::chrono::milliseconds(1), canFinishWait))
+        if (MelonDSAndroid::drasticPresentation.load(std::memory_order_acquire))
         {
-            lock.unlock();
-            if (!hostService(hostContext))
-                hostService = nullptr;
-            lock.lock();
+            // Never hang if the presenter stops (pause, surface loss, display switch): after a short
+            // wait the frame is queued anyway.
+            const auto giveUpAt = std::chrono::steady_clock::now() + std::chrono::milliseconds(100);
+            while (!canFinishWait()
+                && MelonDSAndroid::drasticPresentation.load(std::memory_order_acquire)
+                && std::chrono::steady_clock::now() < giveUpAt)
+            {
+                if (hostService)
+                {
+                    lock.unlock();
+                    if (!hostService(hostContext))
+                        hostService = nullptr;
+                    lock.lock();
+                }
+                freeFrameReadyCondition.wait_for(lock, std::chrono::milliseconds(1));
+            }
         }
-        if (!hostService)
-            freeFrameReadyCondition.wait(lock, canFinishWait);
+        else
+        {
+            while (hostService && !freeFrameReadyCondition.wait_for(
+                lock, std::chrono::milliseconds(1), canFinishWait))
+            {
+                lock.unlock();
+                if (!hostService(hostContext))
+                    hostService = nullptr;
+                lock.lock();
+            }
+            if (!hostService)
+                freeFrameReadyCondition.wait(lock, canFinishWait);
+        }
 
         if (publicationsSuspended || publicationGeneration != frameGeneration)
             return recycleCanceledPublicationLocked(frame);

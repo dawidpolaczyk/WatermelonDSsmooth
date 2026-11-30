@@ -298,6 +298,8 @@ private:
         u64 swapchainGeneration = 0;
         u64 lastSubmitSerial = 0;
         u32 nextDisplayTimingId = 1;
+        // DraStic-style: swapchain was created as FIFO (top screen) instead of a low-latency mode.
+        bool swapchainBuiltFifo = false;
         ANativeWindow* window = nullptr;
         u32 requestedWidth = 0;
         u32 requestedHeight = 0;
@@ -525,6 +527,7 @@ private:
     u64 timelineValue = 0;
     PFN_vkWaitSemaphoresKHR waitSemaphores = nullptr;
     PFN_vkGetPastPresentationTimingGOOGLE getPastPresentationTiming = nullptr;
+    bool wantsFifoSwapchain(const SurfaceState& surfaceState) const;
 
     std::mutex presentConsumptionMutex;
     std::array<PresentFenceSlot, FRAME_QUEUE_SIZE> presentFenceSlots{};

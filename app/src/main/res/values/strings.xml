@@ -1,5 +1,5 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="app_name">WatermelonDS</string>
+    <string name="app_name">WatermelonDS Smooth</string>
 
     <string name="ok">OK</string>
     <string name="yes">Yes</string>
@@ -325,6 +325,10 @@
     <string name="generate_new_mac_address_description">Generating a new MAC address will make games think they are running on a different system.</string>
     <string name="enable_jit">Enable JIT</string>
     <string name="enable_jit_summary">Improves performance but may cause freezes or crashes.</string>
+    <string name="drastic_presentation">DraStic-style presentation</string>
+    <string name="drastic_presentation_summary">Shows every emulated frame exactly once, in order, with VSync, the way DraStic does. Best with Vulkan.</string>
+    <string name="touch_screen_low_latency">Low-latency touch screen</string>
+    <string name="touch_screen_low_latency_summary">With DraStic-style presentation on a two-screen layout, the panel showing only the DS touch screen skips the VSync queue so touch feedback appears sooner. Vulkan only.</string>
     <string name="frameskip_mode">Frameskip</string>
     <string name="frameskip_mode_summary">%s. Only applies to the Vulkan renderer. In games that alternate 3D between screens the real cadence is lower.</string>
     <string name="frameskip_manual_value">Frames to skip</string>

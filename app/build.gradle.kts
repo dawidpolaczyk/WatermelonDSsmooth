@@ -17,6 +17,11 @@ data class LibrashaderAbiTarget(
     val clangPrefix: String,
 )
 
+
+// WatermelonDS Smooth: -PsmoothAbis=arm64-v8a builds only the listed ABIs (faster test builds).
+val smoothAbis: List<String>? = (findProperty("smoothAbis") as String?)
+    ?.split(",")?.map(String::trim)?.filter(String::isNotEmpty)?.takeIf { it.isNotEmpty() }
+
 android {
     testBuildType = "release"
 
@@ -48,7 +53,7 @@ android {
     compileSdk = AppConfig.compileSdkVersion
     ndkVersion = AppConfig.ndkVersion
     defaultConfig {
-        applicationId = "me.magnum.melondualds"
+        applicationId = "me.magnum.watermelonsmooth"
         minSdk = AppConfig.minSdkVersion
         targetSdk = AppConfig.targetSdkVersion
         versionCode = AppConfig.versionCode
@@ -56,7 +61,7 @@ android {
         manifestPlaceholders["appName"] = "@string/app_name"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk {
-            abiFilters.addAll(listOf("armeabi-v7a", "arm64-v8a", "x86_64"))
+            abiFilters.addAll(smoothAbis ?: listOf("armeabi-v7a", "arm64-v8a", "x86_64"))
         }
         externalNativeBuild {
             cmake {
@@ -264,7 +269,7 @@ val librashaderAbiTargets = listOf(
         ndkLibTriple = "x86_64-linux-android",
         clangPrefix = "x86_64-linux-android",
     ),
-)
+).filter { smoothAbis == null || it.abi in smoothAbis }
 
 fun librashaderToolSearchDirs(): List<File> {
     val pathDirs = System.getenv("PATH")

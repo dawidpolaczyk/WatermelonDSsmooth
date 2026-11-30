@@ -1783,6 +1783,7 @@ open class EmulatorActivity : AppCompatActivity() {
             updateDisplays()
         }
         viewModel.onHostResumed()
+        applyPresentationOptions()
         choreographerFrameRenderer.startRendering()
         startShaderDiagnosticsPolling()
 
@@ -1811,6 +1812,14 @@ open class EmulatorActivity : AppCompatActivity() {
         joystickDispatchView?.requestUnbufferedDispatch(InputDevice.SOURCE_CLASS_NONE)
         target?.requestUnbufferedDispatch(InputDevice.SOURCE_CLASS_JOYSTICK)
         joystickDispatchView = target
+    }
+
+    private fun applyPresentationOptions() {
+        val preferences = androidx.preference.PreferenceManager.getDefaultSharedPreferences(this)
+        val drastic = preferences.getBoolean("drastic_presentation", true)
+        me.magnum.melonds.ui.emulator.render.PresentationMode.drastic = drastic
+        MelonEmulator.setDrasticPresentation(drastic)
+        MelonEmulator.setTouchScreenLowLatency(preferences.getBoolean("touch_screen_low_latency", true))
     }
 
     private fun setupFullscreen() {

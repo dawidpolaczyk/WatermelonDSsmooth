@@ -38,8 +38,9 @@ class GlContext(sharedEglContext: Long? = null) {
             throw GlContextException("Failed to make current: ${EGL14.eglGetError()}")
         }
 
-        // Allows immediate buffer swapping without waiting for VSync
-        EGL14.eglSwapInterval(display, 0)
+        // Default: immediate buffer swapping without waiting for VSync. DraStic-style presentation swaps with
+        // VSync so frames queue up in order instead of replacing each other.
+        EGL14.eglSwapInterval(display, if (PresentationMode.drastic) 1 else 0)
     }
 
     fun useWorker(): Boolean {

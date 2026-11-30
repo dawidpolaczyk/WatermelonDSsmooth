@@ -687,7 +687,8 @@ class VulkanFrameRenderCoordinator(
                     MelonEmulator.VulkanPresentationResult.NO_SURFACE,
                     -> {
                         finishPacingPermit(permit, consumed = true)
-                        if (MelonEmulator.isLowLatencyEnabled
+                        // Low latency and DraStic-style both hand each frame over as soon as it is ready.
+                        if ((MelonEmulator.isLowLatencyEnabled || PresentationMode.drastic)
                             && presentationResult == MelonEmulator.VulkanPresentationResult.PRESENTED
                             && !MelonEmulator.isFastForwardEnabled()
                         ) {

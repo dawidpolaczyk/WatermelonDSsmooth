@@ -860,6 +860,17 @@ bool mapVulkanPresentationConfig(JNIEnv* env, jobject configObject, MelonDSAndro
 
 }
 
+namespace MelonDSAndroid
+{
+// Presentation options (WatermelonDS Smooth)
+std::atomic_bool touchScreenLowLatency{true};
+
+bool isTouchScreenLowLatencyEnabled()
+{
+    return touchScreenLowLatency.load(std::memory_order_relaxed);
+}
+}
+
 static const int64_t FRAME_DURATION_60FPS_NS = 16666666;
 static const int64_t FRAME_DURATION_1000FPS_NS = 1000000; // 1ms. Used as frame time when fast-forward is enabled
 
@@ -3015,6 +3026,18 @@ Java_me_magnum_melonds_MelonEmulator_setFrameLimitSpeedMultiplier(JNIEnv* env, j
     }
     publishCurrentAudioOutputSpeedHint();
     updatePerformanceHintTarget();
+}
+
+JNIEXPORT void JNICALL
+Java_me_magnum_melonds_MelonEmulator_setDrasticPresentation(JNIEnv* env, jobject thiz, jboolean enabled)
+{
+    MelonDSAndroid::drasticPresentation.store(enabled == JNI_TRUE, std::memory_order_release);
+}
+
+JNIEXPORT void JNICALL
+Java_me_magnum_melonds_MelonEmulator_setTouchScreenLowLatency(JNIEnv* env, jobject thiz, jboolean enabled)
+{
+    MelonDSAndroid::touchScreenLowLatency.store(enabled == JNI_TRUE, std::memory_order_relaxed);
 }
 
 JNIEXPORT void JNICALL

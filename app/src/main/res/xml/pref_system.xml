@@ -34,6 +34,20 @@
             app:iconSpaceReserved="false"
             android:defaultValue="true" />
 
+    <SwitchPreference
+            android:key="drastic_presentation"
+            android:title="@string/drastic_presentation"
+            android:summary="@string/drastic_presentation_summary"
+            app:iconSpaceReserved="false"
+            android:defaultValue="true" />
+
+    <SwitchPreference
+            android:key="touch_screen_low_latency"
+            android:title="@string/touch_screen_low_latency"
+            android:summary="@string/touch_screen_low_latency_summary"
+            app:iconSpaceReserved="false"
+            android:defaultValue="true" />
+
     <ListPreference
             android:key="frameskip_mode"
             android:title="@string/frameskip_mode"
