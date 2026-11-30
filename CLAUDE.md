@@ -47,8 +47,7 @@ git push --force-with-lease origin smooth-pacing
 Conflicts most likely in `VulkanSurfacePresenter.cpp`, `FrameQueue.cpp`, `MelonDSAndroidJNI.cpp`,
 `VulkanFrameRenderCoordinator.kt`, `app/build.gradle.kts` (package id, smoothAbis) and `strings.xml`.
 Then update the base commit above and regenerate `D:\dev\watermelonDSsmooth\watermelonds-smooth.patch`
-(`git diff --binary <upstream-base> HEAD -- . ':!CLAUDE.md'`). Pre-squash history: local branch
-`backup/smooth-pacing-before-squash` (this PC only).
+(`git diff --binary <upstream-base> HEAD -- . ':!CLAUDE.md'`).
 
 ## Removed (don't re-add without new evidence)
 Display-synced timer locking, 120 Hz every-2nd-vsync decimation, timestamped cadence presentation
